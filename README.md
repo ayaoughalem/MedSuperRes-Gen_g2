@@ -1,135 +1,90 @@
-# MedSuperRes-Gen
-### AI-Based Medical Image Super-Resolution for Dermatological Images
+# 🔬 MedSuperRes Gen — Version 3 (Complète)
 
-**MedSuperRes-Gen** is a deep learning project focused on enhancing the spatial resolution of dermatological images using Super-Resolution (SR) techniques. The project investigates neural network architectures designed to reconstruct high-resolution images from low-resolution inputs.
+Super-résolution $\times 4$ d'images dermatologiques ($32 \times 32 \rightarrow 128 \times 128$) basée sur des réseaux résiduels (`SRNet`) sans `BatchNorm`, entraînés en local sur GPU avec une sortie résiduelle (`bicubique(LR) + résidu`), un découpage sans fuite de lésion (`DermaMNIST-C` / `HAM10000`) et une évaluation multi-graines incluant classification (`ResNet-18`), segmentation (`HAM10000`) et analyse des hallucinations.
 
-## Project Overview
-
-The project uses the DermaMNIST dataset to study ×4 image super-resolution, transforming images from 32 × 32 pixels to 128 × 128 pixels.
-
-The experimental workflow includes:
-- Low-resolution image generation using bicubic downsampling, blur, and noise.
-- Training and evaluation of multiple super-resolution architectures.
-- Comparison using image quality metrics.
-- Investigation of attention mechanisms and structural similarity objectives.
-- Evaluation of the impact of super-resolution on downstream skin-image classification.
-
-## Models
-
-The experimental models include:
-
-- **A0 — SRResNet baseline**
-- **A — SRGAN**
-- **B — SRGAN with Attention**
-- **C — SRGAN with Structural and SSIM-based objectives**
-
-## Repository Structure
-
-```text
-MedSuperRes-Gen/
-├── README.md
-├── requirements.txt
-├── .gitignore
-├── notebooks/
-│   └── MedSuperRes-Gen.ipynb
-├── src/
-├── checkpoints/
-└── results/
-```
-
-The actual repository structure may differ depending on which files are included in the final release.
-
-## Installation
-
-Python 3.10 or a compatible version is recommended, subject to the dependencies used by the notebook.
-
-Clone the repository:
-
-```bash
-git clone <https://github.com/ayaoughalem/MedSuperRes-Gen_g2>
-cd MedSuperRes-Gen
-```
-
-Create and activate a virtual environment on Windows:
-
-```bash
-python -m venv .venv
-.venv\Scripts\activate
-```
-
-Install the dependencies listed in `requirements.txt`:
-
-```bash
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-## Running the Notebook
-
-Launch Jupyter:
-
-```bash
-jupyter notebook
-```
-
-Open the notebook under `notebooks/` and execute the cells in order.
-
-Alternatively, open the repository in Visual Studio Code and run the notebook using a Python kernel with the required dependencies installed.
-
-## Evaluation
-
-The experiments investigate image reconstruction quality using metrics such as:
-
-- Peak Signal-to-Noise Ratio (PSNR)
-- Structural Similarity Index (SSIM)
-- L1 reconstruction error
-- Learned Perceptual Image Patch Similarity (LPIPS)
-- Downstream classification performance
-
-Actual quantitative results should be reported in the results section once the final experimental outputs have been verified.
-
-## Reproducibility
-
-Dataset paths, dependency versions, random seeds, model checkpoints, and experiment configurations should be documented to facilitate reproducibility.
-
-Large datasets and trained model weights should not be committed to Git unless their size, licensing, and distribution requirements have been checked.
-
-## Important Notice
-
-This project is intended for research and educational purposes. Super-resolved images are generated reconstructions and must not be interpreted as additional verified clinical evidence or used independently for medical diagnosis.
+`PyTorch` `Python` `MedMNIST` `LPIPS` `TorchVision` `Code style: black`
 
 ---
 
-# Version française
+## 📋 Table des Matières
 
-## Présentation
+1. [Présentation Scientifique](#1-présentation-scientifique)
+2. [Problématique et Questions de Recherche](#2-problématique-et-questions-de-recherche)
+3. [Architecture Globale et Variantes](#3-architecture-globale-et-variantes)
+4. [Modèles et Pertes (`medsr_models.py` & Notebook)](#4-modèles-et-pertes)
+5. [Données et Découpage Sans Fuite](#5-données-et-découpage-sans-fuite)
+6. [Méthodologie d'Entraînement et d'Évaluation](#6-méthodologie-dentraînement-et-dévaluation)
+7. [Technologies et Bibliothèques Utilisées](#7-technologies-et-bibliothèques-utilisées)
+8. [Résultats Observés dans l'Exécution Locale](#8-résultats-observés-dans-lexécution-locale)
+9. [Installation et Exécution Locale](#9-installation-et-exécution-locale)
+10. [Structure des Fichiers et Artefacts](#10-structure-des-fichiers-et-artefacts)
+11. [Reproductibilité et Limitations](#11-reproductibilité-et-limitations)
+12. [Perspectives Futures](#12-perspectives-futures)
 
-**MedSuperRes-Gen** est un projet de deep learning consacré à l'amélioration de la résolution spatiale des images dermatologiques. Il étudie différentes architectures de super-résolution capables de reconstruire des images haute résolution à partir d'images basse résolution.
+---
 
-Le projet utilise le jeu de données DermaMNIST et explore une reconstruction ×4, de 32 × 32 pixels à 128 × 128 pixels.
+## 1. Présentation Scientifique
 
-## Objectifs
+**MedSuperRes Gen — Version 3** est un pipeline complet de super-résolution d'images dermatologiques ($\times 4$, de $32 \times 32$ vers $128 \times 128$) conçu pour préserver la fidélité structurelle, la texture perceptuelle et l'utilité clinique/diagnostique (classification et segmentation de lésions cutanées).
 
-- Générer des images basse résolution à partir d'images de référence.
-- Comparer plusieurs architectures de super-résolution.
-- Étudier l'apport des mécanismes d'attention.
-- Évaluer la qualité de reconstruction avec des métriques quantitatives.
-- Analyser l'impact de la super-résolution sur une tâche de classification en aval.
+Contrairement à une approche purement pixel-wise ou à un découpage naïf exposant à la fuite de données entre ensembles, le notebook intègre :
+* Une formulation résiduelle explicite : $\text{Sortie} = \text{bicubique}(\text{LR}) + \text{résidu}$.
+* L'absence totale de `BatchNorm` dans les générateurs et le discriminateur `PatchGAN` à normalisation spectrale (`spectral_norm`).
+* Une vérification stricte de l'absence de `lesion_id` commun entre `train`, `val` et `test` sur le découpage `corrected` (`DermaMNIST-C`).
+* Un protocole d'exécution locale sur **NVIDIA GeForce RTX 4060 Laptop GPU** (`cuda`) avec reprise automatique après coupure (`*_last.pth`) et bascule automatique en `CPU_MODE` sans GPU.
 
-## Exécution
+### Objectifs d'Évaluation
 
-Après l'installation des dépendances, lancer Jupyter Notebook :
+| Axe d'Évaluation | Métriques / Analyses | Jeu de Données / Modèle |
+| :--- | :--- | :--- |
+| Fidélité & Qualité Perceptuelle | L1, PSNR, SSIM différentiable, LPIPS (`alex`), intervalles de confiance par bootstrap | `DermaMNIST` ($128 \times 128$ HR / $32 \times 32$ LR) |
+| Utilité Diagnostique | Classification multi-classes (`ResNet-18` ImageNet affiné sur HR) | 7 classes dermatologiques (`HAM10000` / `DermaMNIST`) |
+| Précision Anatomique | Segmentation de lésion (score Dice si masques présents) | Masques `HAM10000_segmentations_lesion_tschandl.zip` |
+| Fiabilité & Risque Clinique | Diagnostic des hallucinations et analyse par lésion / graine (`SEED`) | Section 8 & agrégation multi-graines (Section 9) |
 
-```bash
-jupyter notebook
-```
+---
 
-Ouvrir ensuite le notebook dans le dossier `notebooks/` et exécuter les cellules dans l'ordre prévu.
+## 2. Problématique et Questions de Recherche
 
-## Limites
+### Problématique Principale
+Comment reconstruire des images dermatologiques $128 \times 128$ à partir d'entrées basse résolution $32 \times 32$ en évitant le lissage excessif de la perte L1 pure et les artefacts/hallucinations des approches génératives adverses, tout en garantissant l'étanchéité par lésion entre `train`, `val` et `test` et la stabilité sur plusieurs graines aléatoires ?
 
-La super-résolution produit une reconstruction estimée des détails. Les images générées sont destinées à la recherche et à l'expérimentation ; elles ne constituent pas une preuve clinique supplémentaire.
+### Questions de Recherche (RQ)
 
-## Licence
+| RQ | Description |
+| :--- | :--- |
+| **RQ1** | L'entraînement préalable d'un générateur résiduel de base **A0** (perte L1 seule, 100 époques, scheduler cosinus, sans `BatchNorm`) surpasse-t-il systématiquement l'interpolation bicubique en validation (`REQUIRE_A0_BEATS_BICUBIC`) ? |
+| **RQ2** | Comment l'ajout d'une perte perceptuelle `VGG19` (`conv4_4`), d'une perte d'entraînement adversarial (`SNPatchDiscriminator`) avec pondération automatique (`gan_lambdas.json`), d'une attention par canal (`ResBlock` variante B) et d'une perte de contours Sobel / SSIM influence-t-il le compromis PSNR / LPIPS par rapport à `A0` ? |
+| **RQ3** | Dans quelle mesure les modèles restaurés préservent-ils la séparabilité diagnostique (`ResNet-18`), la délimitation des lésions (Dice) et la stabilité statistique selon la graine (`SEED`) et l'absence d'hallucinations ? |
 
-À définir selon les droits du projet, du code et du jeu de données utilisés.
+### Contributions du Notebook
+* **Étanchéité des données vérifiée par lésion** : contrôle explicite de l'intersection des `lesion_id` (`0` lésion commune entre `train/val`, `train/test` et `val/test` en mode `corrected`) et cohérence des étiquettes (`DX` vs `label`).
+* **Générateur résiduel `SRNet` initialisé à l'identité résiduelle** : tête/queue d'extraction/reconstruction et queue initialisée à zéro (`nn.init.zeros_`) afin que la sortie initiale corresponde exactement à `bicubic_up(lr)`.
+* **Équilibrage automatique des pertes perceptuelle et adversariale** : calcul de `lam_perc` (`PERC_SHARE = 0.5`) et `lam_adv` (`ADV_SHARE = 0.1`) à partir des moyennes mesurées sur `A0` (`gan_lambdas.json`), combiné à un pré-échauffement du discriminateur (`WARMUP_D_ITERS = 300` en mode complet) et à une garde `MAX_PSNR_DROP = 1.5` dB dans `is_better`.
+
+---
+
+## 3. Architecture Globale et Variantes
+
+Le notebook organise l'expérimentation autour d'un socle `A0` suivi de variantes d'entraînement (`A`, `A_noGAN`, `B`, `C`, etc.), avec séparation des artefacts partagés (`shared_{SPLIT}{suffix}`) et des dossiers par graine (`{SPLIT}_seed{SEED}{suffix}`).
+
+```text
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                   MEDSUPERRES GEN V3 — ARCHITECTURE LOCALE                  │
+├────────────────────┬─────────────────────────┬──────────────────────────────┤
+│ ÉTAPE / COMPOSANT  │ MÉCANISME CLÉ           │ ÉTAT DANS LE NOTEBOOK FOURNI │
+├────────────────────┼─────────────────────────┼──────────────────────────────┤
+│ Découpage Données  │ DermaMNIST-C corrigé    │ Exécuté : 0 fuite de lésion  │
+│                    │ Vérification lesion_id  │ (train/val/test)             │
+├────────────────────┼─────────────────────────┼──────────────────────────────┤
+│ Modèle de Base A0  │ SRNet + L1 seule        │ Exécuté : 100 époques       │
+│                    │ 100 ép., LR cosinus     │ Val PSNR 38.449 dB           │
+│                    │                         │ (vs Bicubique 37.239 dB)     │
+├────────────────────┼─────────────────────────┼──────────────────────────────┤
+│ Variantes GAN      │ A, A_noGAN, B, C        │ Exécuté : 30 époques         │
+│                    │ VGG19 + SN-PatchGAN     │ sur corrected_seed42         │
+│                    │ (depuis A0)             │ (RTX 4060 Laptop GPU)        │
+├────────────────────┼─────────────────────────┼──────────────────────────────┤
+│ Évaluation & Diag. │ ResNet-18, Dice,        │ Cellules définies ; sorties  │
+│                    │ Hallucinations, Seeds   │ non affichées après cellule 9 │
+└────────────────────┴─────────────────────────┴──────────────────────────────┘
