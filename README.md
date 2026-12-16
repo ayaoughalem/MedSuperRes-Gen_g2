@@ -16,7 +16,7 @@
   🇬🇧 English · <a href="#-version-française">🇫🇷 Version française</a>
 </p>
 
-> **Authors:** Aya Boughalem · Houda Moustaine · Zakaria Achmaoui · Badr Ait Lhaj Lahcen
+> **Authors:** Aya Boughalem · Houda Moustaine · Zakaria Achmaoui · Badr Ait Lhaj Lahcen  
 > **Supervisor:** Oumayma Ouedhiri — EMSI Marrakech
 
 ---
@@ -188,13 +188,13 @@ All numbers below are on the **test set (N = 1,227)**, seed 42.
 - C vs. A: +0.437 dB PSNR, +0.0285 LPIPS (more faithful, less "realistic").
 - Dice barely moves (0.891 → 0.895): the lesion mask is **insensitive** to these differences.
 
-<p align="center"><img src="figures/qualitative.png" width="85%" alt="Qualitative comparison"/></p>
-<p align="center"><img src="figures/error_maps.png" width="55%" alt="Error maps"/></p>
+<p align="center"><img src="qualitative.png" width="85%" alt="Qualitative comparison"/></p>
+<p align="center"><img src="error_maps.png" width="55%" alt="Error maps"/></p>
 
 ### Training dynamics and the perception–distortion plane
 
-<p align="center"><img src="figures/dynamics.png" width="90%" alt="Validation PSNR and LPIPS per epoch"/></p>
-<p align="center"><img src="figures/pd_plane.png" width="55%" alt="Perception-distortion plane"/></p>
+<p align="center"><img src="dynamics.png" width="90%" alt="Validation PSNR and LPIPS per epoch"/></p>
+<p align="center"><img src="pd_plane.png" width="55%" alt="Perception-distortion plane"/></p>
 
 No variant is best on every axis: A0 wins pixel fidelity, A and B win perceptual quality, C sits in between, and A_noGAN shows the L1 + VGG loss alone does not produce the GAN effect.
 
@@ -212,7 +212,7 @@ No variant is best on every axis: A0 wins pixel fidelity, A and B win perceptual
 
 Bicubic is **below** the 77.3 % trivial baseline.
 
-<p align="center"><img src="figures/confusion.png" width="85%" alt="Confusion matrices"/></p>
+<p align="center"><img src="confusion.png" width="85%" alt="Confusion matrices"/></p>
 
 ### Do the decisions change? (among the 1,141 HR-correct images)
 
@@ -225,7 +225,7 @@ Bicubic is **below** the 77.3 % trivial baseline.
 | B | 7.45 % | 13 | 25 |
 | C | 9.38 % | 19 | 21 |
 
-<p align="center"><img src="figures/decisions.png" width="40%" alt="Examples of changed decisions"/></p>
+<p align="center"><img src="decisions.png" width="40%" alt="Examples of changed decisions"/></p>
 
 Even the best model changes a non-negligible share of correct decisions. A changed decision is an **indicator**, not a proof of hallucination: it would need a dermatologist's review.
 
@@ -303,7 +303,7 @@ print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU")
 Run the notebook:
 
 ```bash
-jupyter lab notebooks/MedSuperRes_local.ipynb
+jupyter lab MedSuperRes_local.ipynb
 ```
 
 Main settings:
@@ -327,15 +327,11 @@ CPU_MODE = not torch.cuda.is_available()
 ```text
 MedSuperRes-Gen_g2/
 ├── README.md
-├── requirements.txt
-├── .gitignore
-├── medsr_models.py              # SRNet, SN-PatchGAN, losses
-├── notebooks/
-│   └── MedSuperRes_local.ipynb
-├── figures/                     # figures used in this README
-├── paper/                       # IEEE article (EN/FR) and LaTeX sources
-├── outputs/                     # CSV histories, gan_lambdas.json (small files only)
-└── checkpoints/                 # NOT committed (use Git LFS or external storage)
+├── MedSuperRes_local.ipynb      # notebook (training + evaluation)
+├── qualitative.png  error_maps.png  dynamics.png
+├── pd_plane.png  confusion.png  decisions.png   # figures used in this README
+├── medsr_models.py              # (optional) SRNet, SN-PatchGAN, losses
+└── requirements.txt             # (optional)
 ```
 
 **Large files:** do not commit datasets or `.pth` checkpoints. Use Git LFS or external storage, and never upload restricted medical data.
@@ -407,7 +403,7 @@ Une seule graine (42), images 128×128, dégradation synthétique, pas d'avis de
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1        # Windows PowerShell
 pip install -r requirements.txt     # après avoir installé PyTorch avec CUDA
-jupyter lab notebooks/MedSuperRes_local.ipynb
+jupyter lab MedSuperRes_local.ipynb
 ```
 
 Exécutez ensuite les cellules dans l'ordre. L'entraînement reprend automatiquement à partir des fichiers `*_last.pth`.
