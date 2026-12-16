@@ -262,8 +262,8 @@ Models trained on a single degradation **do not generalise** to another one.
 **Prerequisites:** Python 3.10+, Git, an NVIDIA GPU with CUDA (optional but strongly recommended; CPU fallback is supported).
 
 ```bash
-git clone https://github.com/<your-user>/MedSuperRes-Gen.git
-cd MedSuperRes-Gen
+git clone https://github.com/ayaoughalem/MedSuperRes-Gen_g2.git
+cd MedSuperRes-Gen_g2
 
 python -m venv .venv
 # Windows PowerShell
@@ -325,7 +325,7 @@ CPU_MODE = not torch.cuda.is_available()
 ## 📁 Repository structure
 
 ```text
-MedSuperRes-Gen/
+MedSuperRes-Gen_g2/
 ├── README.md
 ├── requirements.txt
 ├── .gitignore
