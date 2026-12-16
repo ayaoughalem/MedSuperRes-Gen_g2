@@ -46,7 +46,7 @@ Python 3.10 or a compatible version is recommended, subject to the dependencies 
 Clone the repository:
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
+git clone <https://github.com/ayaoughalem/MedSuperRes-Gen_g2>
 cd MedSuperRes-Gen
 ```
 
